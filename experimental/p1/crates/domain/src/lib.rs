@@ -180,3 +180,5 @@ mod tests {
         assert_eq!(DeleteOperation::MemoryGraph.validate_space_scope(), Ok(()));
     }
 }
+
+pub mod intelligence;

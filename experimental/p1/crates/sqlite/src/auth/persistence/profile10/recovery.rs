@@ -226,8 +226,11 @@ fn ledger_hash(db: &Connection) -> Result<[u8; 32]> {
             }
         }
     }
-    if b3::version(db)? == 11 {
+    if profile_version(db)? == 11 {
         b3::hash_ledger(db, &mut hash)?;
+    }
+    if profile_version(db)? == 13 {
+        intelligence::hash_ledger(db, &mut hash)?;
     }
     Ok(hash.finalize().into())
 }
@@ -254,7 +257,7 @@ impl Engine {
             ))?;
         if id != installation.id
             || realm != installation.realm
-            || hash != b3::schema_hash(b3::version(&db)?)
+            || hash != profile_schema_hash(profile_version(&db)?)
             || store != storage_identity(&anchor, &files, &vault)?
         {
             return Err(Error::Integrity);
@@ -268,13 +271,14 @@ impl Engine {
             _lock: lock,
             before_commit: None,
             recovery_only: true,
+            intelligence_pending: None,
         })
     }
 
     pub(super) fn reconcile(&self, _fixture_time: i64) -> Result<Reconciliation> {
         let now = trusted_now()?;
         attest(&self.db)?;
-        if b3::version(&self.db)? == 11 {
+        if profile_version(&self.db)? == 11 {
             return self.reconcile_b3();
         }
         let mut result = Reconciliation {
@@ -353,7 +357,18 @@ impl Engine {
                 continue;
             }
             // Cryptographic verification never confers a content-read permission.
-            let verified = self.verify_files(&plan);
+            let verified = self.verify_files(&plan).and_then(|(plain, publication)| {
+                if profile_version(&self.db)? == 13 {
+                    intelligence::verify_frame(
+                        &self.db,
+                        identity,
+                        plan.request.memory,
+                        plan.request.revision,
+                        std::str::from_utf8(plain.bytes()).map_err(|_| Error::Integrity)?,
+                    )?;
+                }
+                Ok((plain, publication))
+            });
             let eligible = plan
                 .expected_dispatch(&self.db, self.installation)
                 .is_ok_and(|binding| binding == plan.dispatch)
@@ -428,14 +443,16 @@ impl Engine {
             return Err(Error::CapabilityUnavailable);
         }
         // Single actor and held W1 lock: no content operation can begin after this flag.
-        let isolated = self.b3_isolations()?;
+        let isolated = self.profile_isolations()?;
         let tx = sql(self
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate))?;
         if sql(gates::closing(&tx))? {
             return Err(Error::CapabilityUnavailable);
         }
-        b3::persist_isolations(&tx, self.incarnation, &isolated)?;
+        if profile_version(&tx)? != 13 {
+            b3::persist_isolations(&tx, self.incarnation, &isolated)?;
+        }
         let hash = ledger_hash(&tx)?;
         sql(tx.execute(
             "INSERT INTO stop_receipt
@@ -494,7 +511,7 @@ impl Engine {
         nonce: Id,
     ) -> Result<Self> {
         let next = fresh()?;
-        let isolated = engine.b3_isolations()?;
+        let isolated = engine.profile_isolations()?;
         let tx = sql(engine
             .db
             .transaction_with_behavior(TransactionBehavior::Immediate))?;
@@ -512,7 +529,9 @@ impl Engine {
         if !clean || sql(gates::closing(&tx))? {
             return Err(Error::CapabilityUnavailable);
         }
-        b3::persist_isolations(&tx, next, &isolated)?;
+        if profile_version(&tx)? != 13 {
+            b3::persist_isolations(&tx, next, &isolated)?;
+        }
         sql(tx.execute(
             "INSERT INTO resume_receipt SELECT incarnation,?1,epoch,?2 FROM runtime",
             params![next, hash],

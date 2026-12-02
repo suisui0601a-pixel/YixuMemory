@@ -159,3 +159,5 @@ pub mod memory_kernel;
 pub mod memory_m2;
 /// Direct authorization logic and the unified metadata facade.
 pub mod metadata;
+
+pub mod intelligence;

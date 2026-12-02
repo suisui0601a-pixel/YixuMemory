@@ -13,6 +13,12 @@ pub(super) enum ReadPoint {
     Decrypted,
 }
 
+/// Metadata formed for the selected revision under the final read reservation.
+pub(super) struct RecordMetadata {
+    pub(super) head: yixu_domain::memory_kernel::MemoryHead,
+    pub(super) recorded_at_ms: Option<i64>,
+}
+
 /// Borrow-only delivery. The trusted callback executes under the final SQLite writer
 /// reservation and must not perform external I/O or return any reference to the body.
 impl Engine {
@@ -99,6 +105,9 @@ impl Engine {
         {
             return Err(Error::AuthorizationDenied);
         }
+        if profile_version(&self.db)? == 13 {
+            intelligence::validate_stored(&self.db, identity, query.memory, selected)?;
+        }
         Ok((plan, epoch, current))
     }
 
@@ -118,10 +127,22 @@ impl Engine {
         &mut self,
         identity: Identity,
         query: ReadQuery,
-        mut checkpoint: impl FnMut(ReadPoint) -> Result<()>,
+        checkpoint: impl FnMut(ReadPoint) -> Result<()>,
         inspect: impl FnOnce(&str, yixu_domain::memory_kernel::MemoryHead) -> T,
     ) -> Result<T> {
-        self.b3_guard_read()?;
+        self.read_borrow_projection(identity, query, checkpoint, |text, metadata| {
+            inspect(text, metadata.head)
+        })
+    }
+
+    pub(super) fn read_borrow_projection<T>(
+        &mut self,
+        identity: Identity,
+        query: ReadQuery,
+        mut checkpoint: impl FnMut(ReadPoint) -> Result<()>,
+        inspect: impl FnOnce(&str, RecordMetadata) -> T,
+    ) -> Result<T> {
+        self.profile_guard_read()?;
         // A consistent initial view is released before all file and DPAPI I/O.
         let initial = sql(rusqlite::Transaction::new_unchecked(
             &self.db,
@@ -140,7 +161,7 @@ impl Engine {
                         error
                     }
                 })?;
-        self.b3_guard_read()?;
+        self.profile_guard_read()?;
         // This reservation orders the synchronous in-process borrow before later security commits.
         // No file/DPAPI/output I/O occurs during this section.
         let final_guard = sql(rusqlite::Transaction::new_unchecked(
@@ -184,7 +205,27 @@ impl Engine {
                 knowledge_seq: u64::try_from(seq).map_err(|_| Error::Integrity)?,
             };
             let text = std::str::from_utf8(plain.bytes()).map_err(|_| Error::Integrity)?;
-            Ok(inspect(text, head))
+            if profile_version(&self.db)? == 13 {
+                intelligence::verify_frame(
+                    &self.db,
+                    identity,
+                    query.memory,
+                    confirmed.request.revision,
+                    text,
+                )?;
+            }
+            let recorded_at_ms = if profile_version(&self.db)? == 13 {
+                Some(sql(self.db.query_row("SELECT recorded_at FROM assessment WHERE scope=?1 AND memory=?2 AND revision=?3",params![identity.scope_bytes(),query.memory,confirmed.request.revision],|r|r.get(0)))?)
+            } else {
+                None
+            };
+            Ok(inspect(
+                text,
+                RecordMetadata {
+                    head,
+                    recorded_at_ms,
+                },
+            ))
         })();
         let end = sql(final_guard.rollback());
         drop(plain);

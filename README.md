@@ -4,6 +4,8 @@ Independent Long-Term Memory Infrastructure
 
 Memory Kernel M0 已启动：[范围与路线](docs/memory-kernel/m0/M0_SCOPE_AND_REQUIREMENTS.md)、[架构](docs/memory-kernel/m0/M0_ARCHITECTURE.md)、[验收](docs/memory-kernel/m0/M0_ACCEPTANCE_PLAN.md)。M0.1 在私有合成测试装配中复用既有加密持久化、修订与重启能力；不是正式 Content Engine 或可部署服务，生产正文继续关闭。
 
+M0.2 增加模型无关的候选提取边界、多标签与版本化评估、来源/断言区分、时间规范化及加密评估历史，见 [M0.2 范围](docs/memory-kernel/m02/M0.2_SCOPE_AND_REQUIREMENTS.md)与[验收映射](docs/memory-kernel/m02/M0.2_ACCEPTANCE_PLAN.md)。目前仍限 Windows NTFS 合成装配；确定性测试提取器采用有限规则，不声明通用自然语言理解或模型供应商接入。
+
 P1 实验源码现位于 [experimental/p1](experimental/p1)，发布不等于生产验收。
 参阅[实际能力与平台状态](docs/IMPLEMENTATION_STATUS.md)及[整合来源](docs/integration/20261122/README.md)。
 当前没有可部署的正式记忆服务；生产正文仍关闭，REST/MCP/SDK/PostgreSQL 等未实现能力明确列出。

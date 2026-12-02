@@ -147,9 +147,19 @@ impl Engine {
         now: i64,
         mut hook: impl FnMut(Point, &mut Self) -> Result<()>,
     ) -> Result<WriteReceipt> {
-        self.b3_guard_storage()?;
+        self.profile_guard_storage()?;
         if body.is_empty() || body.len() > 4096 {
             return Err(Error::InvalidInput);
+        }
+        if profile_version(&self.db)? == 13 {
+            intelligence::validate_pending(
+                &self.db,
+                identity,
+                request,
+                self.intelligence_pending
+                    .as_ref()
+                    .ok_or(Error::InvalidInput)?,
+            )?;
         }
         let (plan, duplicate) = self.stage(identity, request, now)?;
         if duplicate {
@@ -263,7 +273,7 @@ impl Engine {
         // Read-back with DPAPI and tag validation is outside the final SQLite writer transaction.
         let (_, publication) = self.verify_files(plan)?;
         hook(Point::BeforeCommit, self)?;
-        self.b3_guard_storage()?;
+        self.profile_guard_storage()?;
         self.commit(plan, &publication, now)?;
         hook(Point::Committed, self)?;
         self.receipt(plan.operation)
@@ -471,6 +481,15 @@ impl Engine {
             "UPDATE write_intent SET state='Committed' WHERE operation=?1",
             [plan.operation],
         ))?;
+        if profile_version(&tx)? == 13 {
+            intelligence::append(
+                &tx,
+                plan,
+                self.intelligence_pending
+                    .as_ref()
+                    .ok_or(Error::InvalidInput)?,
+            )?;
+        }
         before_commit(&tx)?;
         sql(tx.commit())
     }

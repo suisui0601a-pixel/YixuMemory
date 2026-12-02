@@ -379,6 +379,10 @@ fn scope_principal_expiry_fence_and_object_corruption_never_fall_back() {
 }
 
 pub(in super::super) fn owner_round(root: &Path, mode: &str, seed: &str, nonce: Id) {
+    if mode.starts_with("M02") {
+        m0::m02::owner_round(root, mode, seed, nonce);
+        return;
+    }
     if mode.starts_with("M0") {
         m0::owner_round(root, mode, seed, nonce);
         return;

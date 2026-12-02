@@ -165,7 +165,7 @@ impl Adapter {
         if query.limit == 0 || query.limit > 100 {
             return Err(Error::InvalidInput);
         }
-        self.0.engine.b3_guard_read()?;
+        self.0.engine.profile_guard_read()?;
         let tx = sql(rusqlite::Transaction::new_unchecked(
             &self.0.engine.db,
             TransactionBehavior::Immediate,
@@ -652,3 +652,5 @@ fn m0_read_metadata_and_body_share_final_guard_and_deny_crypto_races() {
         println!("M0_READ_RACE point=Decrypted mutation={mutation} record_returned=0");
     }
 }
+
+pub(super) mod m02;

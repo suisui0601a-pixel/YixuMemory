@@ -71,6 +71,18 @@ def main() -> None:
     application = APPLICATION.as_posix()
     cases = [
         (
+            "m02_intelligence_profile_is_private_with_all_features",
+            {"yixu-sqlite-foundation": (sqlite, 'default-features = false')},
+            "use yixu_sqlite_foundation::auth::persistence::profile10::intelligence::Pending; fn main(){}",
+            ["--all-features"], "could not find `auth`",
+        ),
+        (
+            "m02_no_content_runtime_has_no_candidate_backend",
+            {"yixu-application": (application, 'default-features = false'), "yixu-ports": (ports, 'default-features = false')},
+            "use yixu_ports::intelligence::PersistentIntelligence; fn main(){yixu_application::NoContentRuntime::default().commit_candidate(todo!(),todo!());}",
+            ["--all-features"], "no method named `commit_candidate`",
+        ),
+        (
             "s3_publish_permit_is_not_public",
             {"yixu-sqlite-foundation": (sqlite, 'default-features = false')},
             "use yixu_sqlite_foundation::profile12::application::marker::PublishPermit; fn main(){}",

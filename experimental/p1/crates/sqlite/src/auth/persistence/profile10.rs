@@ -8,6 +8,7 @@ use std::{fs::File, path::Path};
 #[path = "../../../../application/src/internal_content.rs"]
 mod application;
 mod b3;
+mod intelligence;
 use crate::transaction_gates as gates;
 mod read;
 mod recovery;
@@ -232,6 +233,7 @@ struct Engine {
     _lock: File,
     before_commit: Option<Box<dyn FnOnce() -> Result<()>>>,
     recovery_only: bool,
+    intelligence_pending: Option<intelligence::Pending>,
 }
 
 fn configure(db: &Connection) -> Result<()> {
@@ -252,12 +254,12 @@ fn attest(db: &Connection) -> Result<()> {
         .collect())
     }
     let expected = sql(Connection::open_in_memory())?;
-    let version = b3::version(db)?;
+    let version = profile_version(db)?;
     install_schema_version(&expected, version)?;
     if definitions(db)? != definitions(&expected)?
         || sql(db.query_row("PRAGMA application_id", [], |r| r.get::<_, i64>(0)))? != APP_ID
         || sql(db.query_row("PRAGMA integrity_check", [], |r| r.get::<_, String>(0)))? != "ok"
-        || !b3::foreign_keys_safe(db, version)?
+        || !profile_foreign_keys_safe(db, version)?
     {
         return Err(Error::IncompatibleSchema);
     }
@@ -270,6 +272,8 @@ fn install_schema_version(db: &Connection, version: i64) -> Result<()> {
     sql(db.execute_batch(DDL))?;
     if version == 11 {
         b3::install(db)?;
+    } else if version == 13 {
+        intelligence::install(db)?;
     } else if version != 10 {
         return Err(Error::IncompatibleSchema);
     }
@@ -338,7 +342,7 @@ impl Engine {
                 incarnation,
                 owner_nonce,
                 store_identity,
-                b3::schema_hash(version)
+                profile_schema_hash(version)
             ],
         ))?;
         for grant in grants {
@@ -375,6 +379,7 @@ impl Engine {
             _lock: lock,
             before_commit: None,
             recovery_only: false,
+            intelligence_pending: None,
         })
     }
 
@@ -438,7 +443,9 @@ impl Engine {
         if !valid {
             return Err(Error::AuthorizationDenied);
         }
-        b3::check_quarantine(db, identity, request)?;
+        if profile_version(db)? != 13 {
+            b3::check_quarantine(db, identity, request)?;
+        }
         Ok(epoch)
     }
 
@@ -508,5 +515,65 @@ impl application::ContentWrite for Application {
     fn persist_utf8(&mut self, request: WriteRequest, body: &str) -> Result<WriteReceipt> {
         self.engine
             .write(self.identity, request, body, trusted_now()?, |_, _| Ok(()))
+    }
+}
+
+// Profile13 dispatch is outside the byte-frozen P11 generator.
+fn profile_version(db: &Connection) -> Result<i64> {
+    let version: i64 = sql(db.query_row("PRAGMA user_version", [], |r| r.get(0)))?;
+    if version == 13 {
+        Ok(13)
+    } else {
+        b3::version(db)
+    }
+}
+fn profile_schema_hash(version: i64) -> [u8; 32] {
+    if version == 13 {
+        let mut bytes = DDL.as_bytes().to_vec();
+        bytes.extend(intelligence::generated_ddl().as_bytes());
+        digest(&bytes)
+    } else {
+        b3::schema_hash(version)
+    }
+}
+fn profile_foreign_keys_safe(db: &Connection, version: i64) -> Result<bool> {
+    if version == 13 {
+        sql(db.query_row(
+            "SELECT NOT EXISTS(SELECT 1 FROM pragma_foreign_key_check)",
+            [],
+            |r| r.get(0),
+        ))
+    } else {
+        b3::foreign_keys_safe(db, version)
+    }
+}
+impl Engine {
+    fn profile_guard_storage(&mut self) -> Result<()> {
+        if profile_version(&self.db)? == 13 {
+            attest(&self.db)
+        } else {
+            self.b3_guard_storage()
+        }
+    }
+    fn profile_guard_read(&mut self) -> Result<()> {
+        if profile_version(&self.db)? != 13 {
+            return self.b3_guard_read();
+        }
+        self.profile_guard_storage()?;
+        if sql(self.db.query_row(
+            "SELECT EXISTS(SELECT 1 FROM write_intent WHERE state<>'Committed')",
+            [],
+            |r| r.get::<_, bool>(0),
+        ))? {
+            return Err(Error::CapabilityUnavailable);
+        }
+        Ok(())
+    }
+    fn profile_isolations(&self) -> Result<Vec<(Id, &'static str)>> {
+        if profile_version(&self.db)? == 13 {
+            Ok(Vec::new())
+        } else {
+            self.b3_isolations()
+        }
     }
 }

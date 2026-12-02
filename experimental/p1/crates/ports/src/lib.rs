@@ -115,3 +115,5 @@ pub trait DeletionCoordinator {
 
 /// Atomic metadata authorization Port; opaque identity is selected by each trusted backend.
 pub mod authorized_metadata;
+
+pub mod intelligence;
