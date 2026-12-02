@@ -2,6 +2,8 @@
 
 Independent Long-Term Memory Infrastructure
 
+Memory Kernel M0 已启动：[范围与路线](docs/memory-kernel/m0/M0_SCOPE_AND_REQUIREMENTS.md)、[架构](docs/memory-kernel/m0/M0_ARCHITECTURE.md)、[验收](docs/memory-kernel/m0/M0_ACCEPTANCE_PLAN.md)。M0.1 在私有合成测试装配中复用既有加密持久化、修订与重启能力；不是正式 Content Engine 或可部署服务，生产正文继续关闭。
+
 P1 实验源码现位于 [experimental/p1](experimental/p1)，发布不等于生产验收。
 参阅[实际能力与平台状态](docs/IMPLEMENTATION_STATUS.md)及[整合来源](docs/integration/20261122/README.md)。
 当前没有可部署的正式记忆服务；生产正文仍关闭，REST/MCP/SDK/PostgreSQL 等未实现能力明确列出。

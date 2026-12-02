@@ -1,6 +1,7 @@
 //! Interfaces, not evidence that a cryptographic or security operation ran.
 use yixu_domain::{Id, Result, Scope};
 pub mod memory;
+pub mod memory_kernel;
 pub mod memory_m2;
 pub mod security_m3;
 

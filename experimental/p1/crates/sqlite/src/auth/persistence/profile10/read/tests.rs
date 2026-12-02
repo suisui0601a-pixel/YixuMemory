@@ -4,6 +4,7 @@ use super::super::tests::{
 };
 use super::*;
 use std::sync::{Arc, Barrier};
+mod m0;
 
 #[test]
 fn corrupted_history_is_rejected_without_disrupting_another_memory() {
@@ -378,6 +379,10 @@ fn scope_principal_expiry_fence_and_object_corruption_never_fall_back() {
 }
 
 pub(in super::super) fn owner_round(root: &Path, mode: &str, seed: &str, nonce: Id) {
+    if mode.starts_with("M0") {
+        m0::owner_round(root, mode, seed, nonce);
+        return;
+    }
     let one = zeroize::Zeroizing::new(format!("B2原始正文·{seed}·mémoire"));
     let two = zeroize::Zeroizing::new(format!("B2修订正文·{seed}·日本語"));
     let engine = if mode == "B2Create" {

@@ -519,7 +519,7 @@ fn owned_process_entry() {
         super::b3::tests::owner_round(&root, &mode, nonce);
         return;
     }
-    if mode.starts_with("B2") {
+    if mode.starts_with("B2") || mode.starts_with("M0") {
         super::read::tests::owner_round(&root, &mode, &seed, nonce);
         return;
     }
