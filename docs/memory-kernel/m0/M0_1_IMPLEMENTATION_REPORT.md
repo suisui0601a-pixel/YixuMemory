@@ -2,6 +2,8 @@
 
 2026-12-03，YM-M0-KICKOFF-001。实现基于已接受 S3 `6c9b6e47fa25ca4b6aa6e65846c2113a386d0438`，新分支 `feat/memory-kernel-m0-20261203`。本报告记录实现方自验；固定提交的独立审查及 CI 是不同证据，不能由本报告签发。
 
+**历史批次说明：以下表格为初次提交 d8ea6c4 的自验。独立审查随后判 FAIL，不能据此作为最终准入。修正及最终验证另见 M0_1_REVIEW_REMEDIATION.md；原始失败结论和日志均保留。**
+
 ## 结果与实际修改
 
 新增领域投影和分类词汇、最小 PersistentMemory 存储端口、MemoryKernel 应用入口；新增私有复用适配器与两个 M0 测试。适配器实际调用已有 B1/B2 的 NTFS、DPAPI CurrentUser、AEAD、CAS、幂等、事务和 Owner 生命周期；没有重新实现加密、数据库 Schema 或恢复权限。

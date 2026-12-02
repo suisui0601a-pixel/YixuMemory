@@ -106,8 +106,20 @@ impl Engine {
         &mut self,
         identity: Identity,
         query: ReadQuery,
-        mut checkpoint: impl FnMut(ReadPoint) -> Result<()>,
+        checkpoint: impl FnMut(ReadPoint) -> Result<()>,
         inspect: impl FnOnce(&str) -> T,
+    ) -> Result<T> {
+        self.read_borrow_metadata(identity, query, checkpoint, |text, _| inspect(text))
+    }
+
+    // The projection and plaintext are constructed under the SAME final reservation.
+    // This does not expose a database handle, key, or output capability to the caller.
+    pub(super) fn read_borrow_metadata<T>(
+        &mut self,
+        identity: Identity,
+        query: ReadQuery,
+        mut checkpoint: impl FnMut(ReadPoint) -> Result<()>,
+        inspect: impl FnOnce(&str, yixu_domain::memory_kernel::MemoryHead) -> T,
     ) -> Result<T> {
         self.b3_guard_read()?;
         // A consistent initial view is released before all file and DPAPI I/O.
@@ -149,8 +161,30 @@ impl Engine {
             if !stored {
                 return Err(Error::Integrity);
             }
+            let (number, seq): (i64, i64) = sql(self.db.query_row(
+                "SELECT v.number,r.knowledge_seq FROM revision v JOIN receipt r
+                 ON r.operation=?1 AND r.scope=v.scope AND r.memory=v.memory AND r.revision=v.id
+                 WHERE v.scope=?2 AND v.memory=?3 AND v.id=?4",
+                params![
+                    confirmed.operation,
+                    identity.scope_bytes(),
+                    query.memory,
+                    confirmed.request.revision
+                ],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            ))?;
+            let head = yixu_domain::memory_kernel::MemoryHead {
+                scope: yixu_domain::Scope {
+                    tenant: yixu_domain::Id::from_bytes(identity.scope.tenant),
+                    space: yixu_domain::Id::from_bytes(identity.scope.space),
+                },
+                memory: yixu_domain::Id::from_bytes(query.memory),
+                revision: yixu_domain::Id::from_bytes(confirmed.request.revision),
+                revision_number: u64::try_from(number).map_err(|_| Error::Integrity)?,
+                knowledge_seq: u64::try_from(seq).map_err(|_| Error::Integrity)?,
+            };
             let text = std::str::from_utf8(plain.bytes()).map_err(|_| Error::Integrity)?;
-            Ok(inspect(text))
+            Ok(inspect(text, head))
         })();
         let end = sql(final_guard.rollback());
         drop(plain);
