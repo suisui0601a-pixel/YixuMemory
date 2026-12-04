@@ -1,33 +1,18 @@
-# ADR-M03-002：关联历史、统一提交序与独立格式
+> R1 · 2026-12-04 · 当前权威设计，原始设计保留于 Git `7be3a3b60bebdcfe400e7b16636df87d85efe2ea`；原独立复审未覆盖。六项决策 PENDING / NOT SIGNED，CODE NOT AUTHORIZED。
 
-日期2026-12-03。状态：**设计推荐，未授权实施**。
+# ADR-M03-002 R1：声明lineage、角色、不可变回执与 fresh-only P14
 
-## 决策
+状态：推荐，待D01/D02/D06确认，NOT IMPLEMENTED。
 
-采用有限显式 MemoryLink + 不可变 LinkRevision，三种关系类型，scope内双端授权、实际 Evidence、basis Revision、CAS、幂等和历史。Memory 正文和关系主张不混为一张 Revision，关联不会产生独立Payload或裸密钥，不把正文AAD中的MemoryId替换为LinkId。
+保留RelatedTo/Affects/ContextFor、不可变LinkRevision、basis、CAS、统一知识序及独立P14；修订四项：
 
-新增持久关系及 typed KernelCommit 必须使用独立 fresh-only P14，旧 P9–P13 原字节和算法均冻结。P14 对 Memory/Link 业务提交统一分配 tenant knowledge_seq，按类型双向核验回执，不伪造旧 WriteReceipt，不增加独立的“关联知识序”来冒充同一快照。只支持一个tenant/space的实验装配；跨Space提交顺序不是已具备能力。
+1. ActorAssertion与SourceSupported分离；endpoint_description不支持关系；SourceSupported必须有真实不可变SourceVersion及显式qualification。推荐首版仅ActorAssertion，双模式只是供所有者选择的条件合同。模型不自动升级来源事实。
+2. 移除端点全局或actor端点唯一性，以新request新随机assertion lineage处理可见旧边/隐藏旧边/无旧边；RelatedTo交换完整端点元组但不合并identity，updates按显式授权LinkId。避免隐藏第三Evidence导致的不可见旧边冲突。
+3. 第三Memory Evidence逐引用当前授权，或现有语义可表达的可信独立useGrant；仅scope evidence.read不够。无法表达独立grant时禁用该替代路径，要求C授权。
+4. M03LinkRequestV2固定binary TLV涵盖expected current/basis/role/generation及全部语义参数；先当前身份及原依据授权，再receipt，同摘要直接返回原对外不可变投影，只有miss才做current/CAS。不因endpoint/Link推进重写receipt。
 
-知识seq分配、业务事实、当前指针、LinkEvidence、回执、Outbox均在T1；分类/关系请求内索引视图不新增异步提交点。Index只从权威记录构建，失败不能丢弃原始事实。读audit、安全epoch、incarnation分别保留原有职责，不混为业务提交。
+内部typed receipt保留规范请求与commit对应；对外最小投影不含seq、Evidence/Source/第三Memory标识、digest或请求字节。相同键不同规范字节冲突，跨Principal不借用。COMMIT未知只读对账；同T1全事实/指针/seq/receipt/outbox全回滚或全提交。
 
-## 替代方案
+每个KernelCommit逐条匹配一个typed receipt，反向每receipt也匹配一个commit；数量相等不够。Memory/Link共享唯一连续seq，audit不推进业务序。P14完整M01/M02写读、Tstage/Tseal/T1/AAD/DPAPI/guard、schema/ledger/Stop/Resume集成尚未证明；不把设计可描述等于实施可行性通过。
 
-- 修改P13或把关联塞进正文receipt：违反格式边界/回执类型；拒绝。
-- 两个独立seq拼成“全局历史”：会改变P0单tenant提交序定义；拒绝。
-- 每次关联强制创建两个Memory Revision：污染内容历史与CAS，不是关系修订；拒绝。
-- 外置图数据库：多库事务与部署成本不符合最小切片；拒绝。
-- 任意自由关系字符串/理由：未定义语义和敏感内容存储风险；首版只接受有限类型+Evidence。
-
-## 兼容与失败条件
-
-不自动打开/迁移/复制旧实验库；不实现S4格式InspectionFile或DG01 SQL隔离。使用已授权的新隔离目录创建P14。新DDL/Hash/完整schema objects及Profile分派须另行在实施批次审查；本次没有可执行DDL或实际P14 Hash。
-
-P14自己的schema/commit/receipt/ledger检验必须覆盖创建、Memory修订、Link修订、读、reconcile、Stop/Resume；缺一即不得宣称恢复通过。旧b3.rs生成器不可为支持P14而修改。原P13的正常两次恢复测试全部保留；未知退出不自动恢复。
-
-Link读写使用现有memory.*与evidence.read语义组合，这是新用例的显式Policy映射，不自动扩大任何已有装配权限。没有来源采集、生产身份签发或模型自主写入。未来删除/导出必须纳入Link历史与Evidence引用，不能因本ADR宣称已经支持。
-
-## 验收与成本
-
-新格式的表/触发器和账本校验是本阶段主要实施成本；不增加第三方依赖。必须测试混合Memory/Link提交下seq连续与回滚不消耗、typed双向一对一、旧格式拒绝、原DDL/Hash字节一致、CAS单胜、回应丢失重放同结果、两次正常重启。实现需要破坏冻结接口或安全原语时先暂停，不为了满足设计表格绕过约束。
-
-官方背景：[SQLite transaction](https://www.sqlite.org/lang_transaction.html) 说明事务生命周期；本设计要求显式检查COMMIT/ROLLBACK结果，不把SQL语句失败等同整个事务已回滚。
+P14独立fresh-only；P9–P13、旧Receipt、b3.rs、Cargo.lock、W1/W2和S4冻结不变，不自动迁移、不伪造Payload/旧WriteReceipt，不将LinkId塞进Memory AAD。可信schema期望外置于被检DB。两次真实正常重启和满audit安全Stop全部待实施。替代方案端点唯一键、关联塞正文receipt、两独立知识序、每Link强制改双Memory、外置图DB均拒绝，其泄露/格式/原子性或历史污染成本不可接受。

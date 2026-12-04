@@ -1,0 +1,87 @@
+{
+  "format": "yixumemory.m03.design-remediation.manifest",
+  "version": 1,
+  "base_commit": "7be3a3b60bebdcfe400e7b16636df87d85efe2ea",
+  "status": "DESIGN READY FOR INDEPENDENT REVIEW",
+  "code": "NOT AUTHORIZED",
+  "all_owner_decisions": "PENDING / NOT SIGNED",
+  "hash_basis": "raw UTF-8 LF bytes of every changed/new Markdown document; unchanged SOURCE_INDEX remains at base commit",
+  "self_exclusion": "This manifest cannot recursively hash itself; external GIT_STATE and ARTIFACTS_SHA256 seal its exact bytes and fixed Git commit.",
+  "documents": [
+    {
+      "path": "docs/memory-kernel/m03/ADR-M03-001-AUTHORIZED-RETRIEVAL.md",
+      "bytes": 2492,
+      "sha256": "e7004f60e4c7da2d3b401f708bb4b3424b8191399f79a79799f73760eb445415"
+    },
+    {
+      "path": "docs/memory-kernel/m03/ADR-M03-002-ASSOCIATION-COMMIT-AND-FORMAT.md",
+      "bytes": 2586,
+      "sha256": "b76aaf02139ed76a01b627572825bddc99429422b9691153eaa04b4ca8e13cf8"
+    },
+    {
+      "path": "docs/memory-kernel/m03/M0.3_ACCEPTANCE_PLAN.md",
+      "bytes": 14746,
+      "sha256": "123eeb4b76c3f750e7ff3e73117e3fe38a392a6e29235feb87cd28801467172b"
+    },
+    {
+      "path": "docs/memory-kernel/m03/M0.3_ARCHITECTURE.md",
+      "bytes": 4745,
+      "sha256": "7f3f7cdc7d4a6f02103f5770438fcacb0f863d15c9bad160cdfa5925bd755dc6"
+    },
+    {
+      "path": "docs/memory-kernel/m03/M0.3_ASSOCIATION_CONTRACT.md",
+      "bytes": 10972,
+      "sha256": "86289c80978ad8a6ef3a619f560edf0099d94dd8837d672b2082774c0853166a"
+    },
+    {
+      "path": "docs/memory-kernel/m03/M0.3_DATA_MODEL.md",
+      "bytes": 5552,
+      "sha256": "e6e760c5b8e2ea00f570d553d9d268b26e7c515460355f1dadcfd9f517ffa870"
+    },
+    {
+      "path": "docs/memory-kernel/m03/M0.3_DESIGN_REPORT.md",
+      "bytes": 4556,
+      "sha256": "70b7ac6fd909ea3ff068d69692b6e6bd692db00b788fa52f553efa8af6d69c2d"
+    },
+    {
+      "path": "docs/memory-kernel/m03/M0.3_OWNER_DECISION_INPUT.md",
+      "bytes": 3512,
+      "sha256": "f8e5345ccfe004c811ec3cb6bb8cca99b97a431cae5a8b349fedeb456786aaad"
+    },
+    {
+      "path": "docs/memory-kernel/m03/M0.3_REMEDIATION_CHANGELOG.md",
+      "bytes": 2739,
+      "sha256": "a5c8c8949e902c3fcf7773e73d429bb37f68f30add04ba0ec9955e1541af47fb"
+    },
+    {
+      "path": "docs/memory-kernel/m03/M0.3_REMEDIATION_EVIDENCE_INDEX.md",
+      "bytes": 2506,
+      "sha256": "ef7c76d0a3ee3dadc19536b2539eb15d1c7c398114ea16842730c567ee9ff54d"
+    },
+    {
+      "path": "docs/memory-kernel/m03/M0.3_REMEDIATION_REPORT.md",
+      "bytes": 2556,
+      "sha256": "7320eaaed30a9d58e253823958ac8187baf9e02ad292db7dc237863f767c0630"
+    },
+    {
+      "path": "docs/memory-kernel/m03/M0.3_RESOURCE_BUDGET.md",
+      "bytes": 15018,
+      "sha256": "99a5720cbc885886000a9b247f5beb3ed1c5f7353054d29c249570aff731e167"
+    },
+    {
+      "path": "docs/memory-kernel/m03/M0.3_RETRIEVAL_CONTRACT.md",
+      "bytes": 8900,
+      "sha256": "1fa962ac5bcdcc197b06aefb02721ac5d42849f15811571de8a1e682d6e56b4e"
+    },
+    {
+      "path": "docs/memory-kernel/m03/M0.3_REUSE_MATRIX.md",
+      "bytes": 4074,
+      "sha256": "b8b22046ff1c57e7df9e2d3a4443320ccf139b119de000b6dfbca891b3505cc5"
+    },
+    {
+      "path": "docs/memory-kernel/m03/M0.3_SCOPE_AND_REQUIREMENTS.md",
+      "bytes": 5238,
+      "sha256": "5d8cba80ed7213f4b0dfcd3efd110fbf78f444d0d9178bb9b0dc561b849fa69f"
+    }
+  ]
+}
